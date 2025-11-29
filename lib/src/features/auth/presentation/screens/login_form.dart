@@ -23,6 +23,11 @@ class _LoginFormState extends State<LoginForm> {
   bool _isPasswordObscured = true;
 
   @override
+  void initState() {
+    super.initState();
+  }
+
+  @override
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
@@ -178,6 +183,9 @@ class _EmailInputField extends StatelessWidget {
         border: OutlineInputBorder(),
       ),
       validator: (value) {
+        if (value == null || value.isEmpty) {
+          return 'Por favor, introduce tu correo electrónico';
+        }
         return null;
       },
     );
@@ -214,6 +222,9 @@ class _PasswordInputField extends StatelessWidget {
         ),
       ),
       validator: (value) {
+        if (value == null || value.isEmpty) {
+          return 'Por favor, introduce tu contraseña';
+        }
         return null;
       },
     );

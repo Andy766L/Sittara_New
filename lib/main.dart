@@ -1,11 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
-import 'src/features/supabase_initializer.dart';
-import 'package:app_links/app_links.dart';
+import 'package:provider/provider.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'dart:async';
+import 'dart:developer';
 
+import 'src/features/supabase_initializer.dart';
 import 'src/features/auth/presentation/screens/login_screen.dart';
 import 'src/features/auth/presentation/screens/auth_callback_screen.dart';
+import 'src/features/auth/presentation/screens/splash_screen.dart';
+import 'src/features/auth/registration_screen.dart';
+import 'src/features/auth/presentation/screens/create_profile_screen.dart';
 import 'src/features/home/presentation/screens/menu_screen.dart';
 import 'src/features/home/presentation/screens/home_screen.dart';
 import 'src/features/home/presentation/screens/bistrola57_screen.dart';
@@ -13,15 +19,11 @@ import 'src/features/home/presentation/screens/opiniones_screen.dart';
 import 'src/features/home/presentation/screens/notificaciones_screen.dart';
 import 'src/features/location_request_screen.dart';
 import 'src/features/nearby_restaurants_screen.dart';
-
-import 'package:flutter_application_24/src/features/reserva/reserva_page.dart';
-import 'package:flutter_application_24/src/pages/confirmation_page.dart';
-
-import 'package:provider/provider.dart';
-import 'package:flutter_application_24/src/features/distance_provider.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
-import 'dart:async';
-import 'dart:developer';
+import 'src/features/reserva/reserva_page.dart';
+import 'src/pages/reservation_confirmation_page.dart';
+import 'src/pages/registration_confirmation_page.dart';
+import 'src/features/auth/presentation/widgets/auth_guard.dart';
+import 'src/features/distance_provider.dart'; // <-- MISSING IMPORT
 
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
@@ -38,82 +40,50 @@ class SittaraApp extends StatefulWidget {
 }
 
 class _SittaraAppState extends State<SittaraApp> {
-  late final Future<Session?> _initialization;
-  late AppLinks _appLinks;
-  StreamSubscription<Uri>? _appLinksSubscription;
+  late final Future<void> _initialization;
 
   @override
   void initState() {
     super.initState();
     _initialization = _initializeApp();
-    _initDeepLinks();
   }
 
-  @override
-  void dispose() {
-    _appLinksSubscription?.cancel();
-    super.dispose();
-  }
-
-  Future<Session?> _initializeApp() async {
+  Future<void> _initializeApp() async {
     try {
       log("Initializing app...", name: "INIT");
       await dotenv.load(fileName: ".env");
       log("dotenv loaded", name: "INIT");
-      final session = await SupabaseInitializer.initialize();
+      await SupabaseInitializer.initialize();
       log("Supabase initialized", name: "INIT");
+
+      // Listen to auth state changes and handle deep links
+      _setupAuthListener();
+
       log("App initialization complete.", name: "INIT");
-      return session;
     } catch (e) {
       log("Error during app initialization: $e", name: "INIT");
       rethrow;
     }
   }
 
-  Future<void> _initDeepLinks() async {
-    _appLinks = AppLinks();
-
-    final appLink = await _appLinks.getInitialLink();
-    if (appLink != null) {
-      _handleDeepLink(appLink);
-    }
-
-    _appLinksSubscription = _appLinks.uriLinkStream.listen((uri) {
-      _handleDeepLink(uri);
+  void _setupAuthListener() {
+    Supabase.instance.client.auth.onAuthStateChange.listen((data) {
+      final event = data.event;
+      if (event == AuthChangeEvent.signedIn) {
+        // When user signs in, redirect to home directly
+        navigatorKey.currentState
+            ?.pushNamedAndRemoveUntil('/home', (route) => false);
+      } else if (event == AuthChangeEvent.signedOut) {
+        // When user signs out, redirect to login
+        navigatorKey.currentState
+            ?.pushNamedAndRemoveUntil('/login', (route) => false);
+      }
     });
-  }
-
-  Future<void> _handleDeepLink(Uri uri) async {
-    log("Deep Link received: $uri", name: "DEEPLINK");
-
-    if (uri.scheme == 'io.supabase.flutterquickstart' &&
-        uri.host == 'login-callback') {
-      try {
-        await Supabase.instance.client.auth.getSessionFromUrl(uri);
-        navigatorKey.currentState
-            ?.pushNamedAndRemoveUntil('/auth-callback', (route) => false);
-      } catch (e) {
-        log("Error handling deep link: $e", name: "DEEPLINK");
-        navigatorKey.currentState
-            ?.pushNamedAndRemoveUntil('/auth-callback', (route) => false);
-      }
-    } else if (uri.toString().contains('supabase.co') &&
-        uri.queryParameters.containsKey('token')) {
-      try {
-        await Supabase.instance.client.auth.getSessionFromUrl(uri);
-        navigatorKey.currentState
-            ?.pushNamedAndRemoveUntil('/auth-callback', (route) => false);
-      } catch (e) {
-        log("Email verification deep link error: $e", name: "DEEPLINK");
-        navigatorKey.currentState
-            ?.pushNamedAndRemoveUntil('/auth-callback', (route) => false);
-      }
-    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<Session?>(
+    return FutureBuilder<void>(
       future: _initialization,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
@@ -160,29 +130,43 @@ class _SittaraAppState extends State<SittaraApp> {
               useMaterial3: true,
             ),
             navigatorKey: navigatorKey,
-            initialRoute: snapshot.data == null ? '/login' : '/home',
+            initialRoute: '/login',
             routes: {
+              // Public routes
+              '/splash': (_) => const SplashScreen(),
               '/login': (_) => const LoginScreen(),
-              '/home': (_) => const HomeScreen(),
-              '/menu': (_) => const MenuScreen(),
-              '/bistrola57': (_) => const Bistrola57Screen(),
-              '/opiniones': (_) => const OpinionesScreen(),
-              '/notificaciones': (_) => const NotificacionesScreen(),
+              '/registration': (_) => const RegistrationScreen(),
               '/auth-callback': (_) => const AuthCallbackScreen(),
-              '/location_request': (_) => const LocationRequestScreen(),
+
+              // Protected routes
+              '/create-profile': (_) =>
+                  const AuthGuard(child: CreateProfileScreen()),
+              '/registration-confirmation': (_) =>
+                  const AuthGuard(child: RegistrationConfirmationPage()),
+              '/home': (_) => const AuthGuard(child: HomeScreen()),
+              '/menu': (_) => const AuthGuard(child: MenuScreen()),
+              '/bistrola57': (_) => const AuthGuard(child: Bistrola57Screen()),
+              '/opiniones': (_) => const AuthGuard(child: OpinionesScreen()),
+              '/notificaciones': (_) =>
+                  const AuthGuard(child: NotificacionesScreen()),
+              '/location_request': (_) =>
+                  const AuthGuard(child: LocationRequestScreen()),
               '/nearby_restaurants': (context) {
                 final args = ModalRoute.of(context)?.settings.arguments;
                 if (args is Position) {
-                  return NearbyRestaurantsScreen(userLocation: args);
+                  return AuthGuard(
+                      child: NearbyRestaurantsScreen(userLocation: args));
                 }
+                // It's better to redirect to a safe place or show an error in a Scaffold
                 return const Scaffold(
                   body: Center(
                     child: Text('Error: Ubicación no proporcionada.'),
                   ),
                 );
               },
-              '/reserva': (_) => const ReservaPage(),
-              '/congratulations': (_) => const ConfirmationPage(),
+              '/reserva': (_) => const AuthGuard(child: ReservaPage()),
+              '/reservation-confirmation': (_) =>
+                  const AuthGuard(child: ReservationConfirmationPage()),
             },
           ),
         );
