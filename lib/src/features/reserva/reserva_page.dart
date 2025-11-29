@@ -13,13 +13,13 @@ class _ReservaPageState extends State<ReservaPage> {
   final _formKey = GlobalKey<FormState>();
 
   // Controladores para los campos de texto
-  final _nombreController = TextEditingController();
+  final _fullNameController = TextEditingController();
   final _telefonoController = TextEditingController();
   final _fechaController = TextEditingController();
   final _horaController = TextEditingController();
 
   // Nodos de foco para controlar el flujo de navegación
-  final _nombreFocusNode = FocusNode();
+  final _fullNameFocusNode = FocusNode();
   final _telefonoFocusNode = FocusNode();
   final _personasFocusNode = FocusNode();
   final _fechaFocusNode = FocusNode();
@@ -45,7 +45,7 @@ class _ReservaPageState extends State<ReservaPage> {
   void initState() {
     super.initState();
     // Añadir listeners para comprobar el estado del formulario en tiempo real
-    _nombreController.addListener(_updateFormState);
+    _fullNameController.addListener(_updateFormState);
     _telefonoController.addListener(_updateFormState);
     _fechaController.addListener(_updateFormState);
     _horaController.addListener(_updateFormState);
@@ -54,12 +54,12 @@ class _ReservaPageState extends State<ReservaPage> {
   @override
   void dispose() {
     // Liberar recursos para evitar fugas de memoria
-    _nombreController.dispose();
+    _fullNameController.dispose();
     _telefonoController.dispose();
     _fechaController.dispose();
     _horaController.dispose();
 
-    _nombreFocusNode.dispose();
+    _fullNameFocusNode.dispose();
     _telefonoFocusNode.dispose();
     _personasFocusNode.dispose();
     _fechaFocusNode.dispose();
@@ -69,7 +69,7 @@ class _ReservaPageState extends State<ReservaPage> {
 
   // Actualiza el estado del botón de confirmación
   void _updateFormState() {
-    final isComplete = _nombreController.text.isNotEmpty &&
+    final isComplete = _fullNameController.text.isNotEmpty &&
         _telefonoController.text.isNotEmpty &&
         _fechaController.text.isNotEmpty &&
         _horaController.text.isNotEmpty &&
@@ -150,7 +150,7 @@ class _ReservaPageState extends State<ReservaPage> {
 
       // Preparar los datos de la reserva
       final reservaData = <String, dynamic>{
-        'nombre': _nombreController.text.trim(),
+        'full_name': _fullNameController.text.trim(),
         'telefono': _telefonoController.text.trim(),
         'reservation_date': fechaISO,
         'reservation_time': hora24,
@@ -238,7 +238,7 @@ class _ReservaPageState extends State<ReservaPage> {
               children: [
                 _buildSectionTitle('Detalles de Contacto'),
                 const SizedBox(height: 16),
-                _buildNombreField(),
+                _buildFullNameField(),
                 const SizedBox(height: 16),
                 _buildTelefonoField(),
                 const SizedBox(height: 24),
@@ -270,13 +270,14 @@ class _ReservaPageState extends State<ReservaPage> {
     );
   }
 
-  Widget _buildNombreField() {
+  Widget _buildFullNameField() {
     return TextFormField(
-      controller: _nombreController,
-      focusNode: _nombreFocusNode,
+      controller: _fullNameController,
+      focusNode: _fullNameFocusNode,
       textInputAction: TextInputAction.next,
       decoration: _inputDecoration('Ingresa tu nombre completo'),
-      validator: (value) => value!.isEmpty ? 'El nombre es obligatorio' : null,
+      validator: (value) =>
+          value!.isEmpty ? 'El nombre completo es obligatorio' : null,
       onEditingComplete: () =>
           FocusScope.of(context).requestFocus(_telefonoFocusNode),
     );

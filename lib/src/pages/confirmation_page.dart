@@ -82,7 +82,7 @@ class _ConfirmationPageState extends State<ConfirmationPage> {
           }
         } catch (e) {
           log('Error al obtener el perfil: $e');
-          // Si no hay perfil, usar el email como nombre
+          // Si no hay perfil, usar el email como nombre completo
           if (mounted) {
             setState(() {
               _userName = _userEmail.split('@')[0];
@@ -114,7 +114,7 @@ class _ConfirmationPageState extends State<ConfirmationPage> {
       final user = supabase.auth.currentUser;
 
       if (user != null && user.email != null) {
-        // Usar el nombre ya cargado o obtenerlo si no está disponible
+        // Usar el nombre completo ya cargado o obtenerlo si no está disponible
         String userName = _userName;
 
         if (userName == 'Usuario') {
@@ -231,7 +231,7 @@ class _ConfirmationPageState extends State<ConfirmationPage> {
                             ),
                           ),
                           const SizedBox(height: 16),
-                          // Mostrar nombre personalizado del usuario
+                          // Mostrar nombre completo personalizado del usuario
                           Text(
                             '¡Hola, $_userName!',
                             textAlign: TextAlign.center,

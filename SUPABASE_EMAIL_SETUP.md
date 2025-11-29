@@ -48,11 +48,11 @@ serve(async (req) => {
     }
 
     // Obtener los datos del request
-    const { email, name, type } = await req.json()
+    const { email, full_name, type } = await req.json()
 
-    if (!email || !name) {
+    if (!email || !full_name) {
       return new Response(
-        JSON.stringify({ error: 'Email y nombre son requeridos' }),
+        JSON.stringify({ error: 'Email y nombre completo son requeridos' }),
         { status: 400, headers: { 'Content-Type': 'application/json' } }
       )
     }
@@ -100,7 +100,7 @@ serve(async (req) => {
             <h1>🎉 ¡Felicidades! 🎉</h1>
           </div>
           <div class="content">
-            <h2>Hola ${name},</h2>
+            <h2>Hola ${full_name},</h2>
             <p>Te has registrado correctamente en <strong>Sittara</strong> 🥳🥳</p>
             <p>Estamos emocionados de tenerte como parte de nuestra comunidad.</p>
             <p>Ahora puedes comenzar a explorar todos los restaurantes disponibles y hacer tus reservas.</p>
@@ -210,7 +210,7 @@ Para verificar que todo funciona:
 
 ### Error: "Edge Function not found"
 - Verifica que hayas desplegado la función correctamente
-- Verifica que el nombre de la función coincida exactamente
+- Verifica que el nombre completo de la función coincida exactamente
 
 ### El correo no llega
 - Revisa la carpeta de spam
