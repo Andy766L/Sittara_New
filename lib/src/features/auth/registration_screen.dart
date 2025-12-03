@@ -3,8 +3,6 @@ import 'package:icons_plus/icons_plus.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
-import 'presentation/screens/verify_email_screen.dart';
-
 class RegistrationScreen extends StatefulWidget {
   const RegistrationScreen({super.key});
 
@@ -265,11 +263,10 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                                 backgroundColor: Colors.green),
                           );
 
-                          // Navigate to verify email screen
-                          Navigator.of(context).pushReplacement(
-                            MaterialPageRoute(
-                              builder: (context) => const VerifyEmailScreen(),
-                            ),
+                          // Navigate to registration confirmation screen
+                          Navigator.of(context).pushNamedAndRemoveUntil(
+                            '/registration-confirmation',
+                            (route) => false,
                           );
                         }
                       } on AuthRetryableFetchException {

@@ -182,7 +182,7 @@ class CoyoteScreen extends StatelessWidget {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                              builder: (context) => const ReservaPage()),
+                              builder: (context) => ReservaPage(restaurantName: name)),
                         );
                       },
                       style: ElevatedButton.styleFrom(

@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'teyasantalucia_screen.dart';
-import 'apoala_screen.dart'; // Import the ApoalaScreen
-import 'coyote_screen.dart'; // Import the CoyoteScreen
-import 'babes_screen.dart'; // Import the BabesScreen
+// Import the ApoalaScreen
+import 'package:flutter_application_24/src/features/home/presentation/screens/coyote_screen.dart'; // Import the CoyoteScreen
+// Import the BabesScreen
 import '../../../restaurants_data.dart';
 import 'dart:developer'; // Import for log function
 
@@ -39,7 +38,7 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     // Session is valid, no check required
     final session = Supabase.instance.client.auth.currentSession;
-    log('Current session user email: ${session?.user?.email}');
+    log('Current session user email: ${session?.user.email}');
     _allRestaurants = elegantRestaurantsMerida;
     _filteredRestaurants = _allRestaurants;
   }
@@ -198,53 +197,16 @@ class _HomeScreenState extends State<HomeScreen> {
                       'assets/images/${getImageName(restaurant.name)}.png';
 
                   // Determine the navigation target based on restaurant name
-                  // This needs to be consistent with how the app's routes are defined
-                  VoidCallback? navigationAction;
-                  if (restaurant.name == 'Teya Santa Lucía') {
-                    navigationAction = () {
+                  void navigationAction() {
+                    if (restaurant.name == 'Coyote Maya') {
                       Navigator.push(
                         context,
-                        MaterialPageRoute(
-                            builder: (context) => const TeyaSantaLuciaScreen()),
+                        MaterialPageRoute(builder: (context) => CoyoteScreen()),
                       );
-                    };
-                  } else if (restaurant.name == 'Apoala') {
-                    navigationAction = () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                            builder: (context) => const ApoalaScreen()),
-                      );
-                    };
-                  } else if (restaurant.name == 'Babe’s') {
-                    navigationAction = () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                            builder: (context) => const BabesScreen()),
-                      );
-                    };
-                  } else if (restaurant.name == 'Bistrola 57') {
-                    navigationAction = () {
-                      Navigator.pushNamed(context, '/bistrola57');
-                    };
-                  } else if (restaurant.name == 'Coyote Maya') {
-                    navigationAction = () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                            builder: (context) => const CoyoteScreen()),
-                      );
-                    };
-                  } else if (restaurant.name == 'Pita Mediterránea') {
-                    // Assuming a default screen or a message for this one if no specific screen exists
-                    navigationAction = () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                            content: Text(
-                                'Navegando a la pantalla de ${restaurant.name}')),
-                      );
-                    };
+                    } else {
+                      Navigator.pushNamed(context, '/reserva',
+                          arguments: {'restaurantName': restaurant.name});
+                    }
                   }
 
                   return Column(

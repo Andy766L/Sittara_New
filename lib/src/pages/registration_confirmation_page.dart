@@ -5,18 +5,19 @@ import 'dart:math' hide log; // ocultamos log() de math
 import 'dart:developer'; // usamos log() de developer
 import '../features/email/email_service.dart';
 
-class ConfirmationPage extends StatefulWidget {
-  const ConfirmationPage({super.key});
+class RegistrationConfirmationPage extends StatefulWidget {
+  const RegistrationConfirmationPage({super.key});
 
   @override
-  State<ConfirmationPage> createState() => _ConfirmationPageState();
+  State<RegistrationConfirmationPage> createState() =>
+      _RegistrationConfirmationPageState();
 }
 
-class _ConfirmationPageState extends State<ConfirmationPage> {
+class _RegistrationConfirmationPageState
+    extends State<RegistrationConfirmationPage> {
   late ConfettiController _confettiController;
   final EmailService _emailService = EmailService();
 
-  // Datos del usuario desde Supabase
   String _userName = 'Usuario';
   String _userEmail = '';
   bool _isLoading = true;
@@ -28,13 +29,10 @@ class _ConfirmationPageState extends State<ConfirmationPage> {
     _confettiController =
         ConfettiController(duration: const Duration(seconds: 5));
     _confettiController.play();
-
-    // Cargar datos del usuario desde Supabase
     _loadUserData();
     _sendConfirmationEmail();
   }
 
-  /// Carga los datos del usuario desde Supabase
   Future<void> _loadUserData() async {
     try {
       final supabase = Supabase.instance.client;
@@ -43,11 +41,9 @@ class _ConfirmationPageState extends State<ConfirmationPage> {
       if (user != null) {
         setState(() {
           _userEmail = user.email ?? '';
-          // Usar la fecha actual como predeterminada
           _createdAt = DateTime.now();
         });
 
-        // Obtener el nombre del usuario desde el perfil
         try {
           final profileResponse = await supabase
               .from('profiles')
@@ -62,8 +58,6 @@ class _ConfirmationPageState extends State<ConfirmationPage> {
               } else {
                 _userName = _userEmail.split('@')[0];
               }
-
-              // Intentar obtener la fecha del perfil si está disponible
               if (profileResponse['created_at'] != null) {
                 try {
                   final profileDate = profileResponse['created_at'];
@@ -76,13 +70,11 @@ class _ConfirmationPageState extends State<ConfirmationPage> {
                   log('Error al parsear fecha del perfil: $e');
                 }
               }
-
               _isLoading = false;
             });
           }
         } catch (e) {
           log('Error al obtener el perfil: $e');
-          // Si no hay perfil, usar el email como nombre completo
           if (mounted) {
             setState(() {
               _userName = _userEmail.split('@')[0];
@@ -107,14 +99,12 @@ class _ConfirmationPageState extends State<ConfirmationPage> {
     }
   }
 
-  /// Envía el correo de confirmación al usuario
   Future<void> _sendConfirmationEmail() async {
     try {
       final supabase = Supabase.instance.client;
       final user = supabase.auth.currentUser;
 
       if (user != null && user.email != null) {
-        // Usar el nombre completo ya cargado o obtenerlo si no está disponible
         String userName = _userName;
 
         if (userName == 'Usuario') {
@@ -152,7 +142,6 @@ class _ConfirmationPageState extends State<ConfirmationPage> {
     }
   }
 
-  /// Formatea la fecha de creación del usuario
   String _formatDate(DateTime date) {
     final months = [
       'enero',
@@ -231,7 +220,6 @@ class _ConfirmationPageState extends State<ConfirmationPage> {
                             ),
                           ),
                           const SizedBox(height: 16),
-                          // Mostrar nombre completo personalizado del usuario
                           Text(
                             '¡Hola, $_userName!',
                             textAlign: TextAlign.center,
@@ -253,7 +241,6 @@ class _ConfirmationPageState extends State<ConfirmationPage> {
                             ),
                           ),
                           const SizedBox(height: 16),
-                          // Mostrar información adicional del usuario
                           if (_userEmail.isNotEmpty)
                             Container(
                               padding: const EdgeInsets.symmetric(

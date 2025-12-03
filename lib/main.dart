@@ -164,7 +164,13 @@ class _SittaraAppState extends State<SittaraApp> {
                   ),
                 );
               },
-              '/reserva': (_) => const AuthGuard(child: ReservaPage()),
+              '/reserva': (context) {
+                final args = ModalRoute.of(context)?.settings.arguments;
+                final restaurantName =
+                    args is Map ? args['restaurantName'] : null;
+                return AuthGuard(
+                    child: ReservaPage(restaurantName: restaurantName));
+              },
               '/reservation-confirmation': (_) =>
                   const AuthGuard(child: ReservationConfirmationPage()),
             },

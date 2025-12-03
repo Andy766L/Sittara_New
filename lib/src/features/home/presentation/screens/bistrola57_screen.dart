@@ -178,7 +178,8 @@ class Bistrola57Screen extends StatelessWidget {
                         EdgeInsets.symmetric(horizontal: isMobile ? 16 : 48),
                     child: ElevatedButton(
                       onPressed: () {
-                        Navigator.pushNamed(context, '/reserva');
+                        Navigator.pushNamed(context, '/reserva',
+                            arguments: {'restaurantName': name});
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Theme.of(context)

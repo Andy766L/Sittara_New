@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class ReservaPage extends StatefulWidget {
-  const ReservaPage({super.key});
+  final String? restaurantName;
+
+  const ReservaPage({super.key, this.restaurantName});
 
   @override
   State<ReservaPage> createState() => _ReservaPageState();
@@ -17,6 +19,8 @@ class _ReservaPageState extends State<ReservaPage> {
   final _telefonoController = TextEditingController();
   final _fechaController = TextEditingController();
   final _horaController = TextEditingController();
+  final _restaurantNameController =
+      TextEditingController(); // Nuevo controlador para el restaurante
 
   // Nodos de foco para controlar el flujo de navegación
   final _fullNameFocusNode = FocusNode();
@@ -24,6 +28,7 @@ class _ReservaPageState extends State<ReservaPage> {
   final _personasFocusNode = FocusNode();
   final _fechaFocusNode = FocusNode();
   final _horaFocusNode = FocusNode();
+  final _restaurantNameFocusNode = FocusNode(); // Nuevo focus node
 
   // Estado del formulario
   int _personas = 1;
@@ -44,11 +49,37 @@ class _ReservaPageState extends State<ReservaPage> {
   @override
   void initState() {
     super.initState();
+    _loadUserData(); // Cargar datos del usuario
+    // Inicializar el controlador del nombre del restaurante
+    if (widget.restaurantName != null) {
+      _restaurantNameController.text = widget.restaurantName!;
+    }
     // Añadir listeners para comprobar el estado del formulario en tiempo real
     _fullNameController.addListener(_updateFormState);
     _telefonoController.addListener(_updateFormState);
     _fechaController.addListener(_updateFormState);
     _horaController.addListener(_updateFormState);
+    _restaurantNameController.addListener(_updateFormState);
+  }
+
+  Future<void> _loadUserData() async {
+    try {
+      final user = Supabase.instance.client.auth.currentUser;
+      if (user != null) {
+        final response = await Supabase.instance.client
+            .from('profiles')
+            .select('full_name')
+            .eq('id', user.id)
+            .single();
+        if (response['full_name'] != null) {
+          setState(() {
+            _fullNameController.text = response['full_name'];
+          });
+        }
+      }
+    } catch (e) {
+      debugPrint('Error loading user data: $e');
+    }
   }
 
   @override
@@ -58,12 +89,14 @@ class _ReservaPageState extends State<ReservaPage> {
     _telefonoController.dispose();
     _fechaController.dispose();
     _horaController.dispose();
+    _restaurantNameController.dispose(); // Disponer del nuevo controlador
 
     _fullNameFocusNode.dispose();
     _telefonoFocusNode.dispose();
     _personasFocusNode.dispose();
     _fechaFocusNode.dispose();
     _horaFocusNode.dispose();
+    _restaurantNameFocusNode.dispose(); // Disponer del nuevo focus node
     super.dispose();
   }
 
@@ -73,6 +106,7 @@ class _ReservaPageState extends State<ReservaPage> {
         _telefonoController.text.isNotEmpty &&
         _fechaController.text.isNotEmpty &&
         _horaController.text.isNotEmpty &&
+        _restaurantNameController.text.isNotEmpty && // Validar el nuevo campo
         _zonaSeleccionada != null;
 
     if (_isFormComplete != isComplete) {
@@ -148,22 +182,58 @@ class _ReservaPageState extends State<ReservaPage> {
         }
       }
 
+      // Obtener el usuario actual y agregar su ID al mapa de datos.
+      // Si no hay usuario, lanzar un error.
+      final user = supabase.auth.currentUser;
+      if (user == null) {
+        throw Exception("No hay usuario logueado.");
+      }
+
+      // --- VERIFICAR RESERVAS DUPLICADAS ---
+      if (_restaurantNameController.text.isEmpty) {
+        throw Exception("Nombre del restaurante no proporcionado.");
+      }
+
+      final existingReservations = await supabase
+          .from('reservations')
+          .select()
+          .eq('user_id', user.id)
+          .eq('restaurant_name', _restaurantNameController.text)
+          .eq('reservation_date', fechaISO)
+          .eq('reservation_time', hora24)
+          .limit(1);
+
+      if (existingReservations.isNotEmpty) {
+        // Cierra el indicador de carga
+        // ignore: use_build_context_synchronously
+        Navigator.of(context).pop();
+
+        // Muestra un mensaje de advertencia al usuario
+        // ignore: use_build_context_synchronously
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+              content: Text(
+                  'Ya tienes una reserva en este restaurante, día y hora.'),
+              backgroundColor: Colors.orange,
+              duration: Duration(seconds: 5)),
+        );
+        return; // Detiene el proceso de reserva.
+      }
+      // --- FIN VERIFICAR RESERVAS DUPLICADAS ---
+
       // Preparar los datos de la reserva
       final reservaData = <String, dynamic>{
         'full_name': _fullNameController.text.trim(),
-        'telefono': _telefonoController.text.trim(),
+        'phone_number': _telefonoController.text.trim(),
+        'restaurant_name':
+            _restaurantNameController.text, // Usamos el nuevo controlador
         'reservation_date': fechaISO,
         'reservation_time': hora24,
-        'personas': _personas,
-        'zona': _zonaSeleccionada,
+        'people_count': _personas,
+        'area': _zonaSeleccionada,
+        'user_id': user.id, // Agregamos el user_id
         'created_at': DateTime.now().toIso8601String(),
       };
-
-      // Agregar user_id si el usuario está autenticado
-      final user = supabase.auth.currentUser;
-      if (user != null) {
-        reservaData['user_id'] = user.id;
-      }
 
       await supabase.from('reservations').insert(reservaData);
 
@@ -173,7 +243,7 @@ class _ReservaPageState extends State<ReservaPage> {
 
       // Navega a la página de confirmación
       // ignore: use_build_context_synchronously
-      Navigator.of(context).pushNamed('/congratulations');
+      Navigator.of(context).pushNamed('/reservation-confirmation');
     } on PostgrestException catch (error) {
       // Cierra el indicador de carga
       // ignore: use_build_context_synchronously
@@ -244,6 +314,8 @@ class _ReservaPageState extends State<ReservaPage> {
                 const SizedBox(height: 24),
                 _buildSectionTitle('Detalles de la Reserva'),
                 const SizedBox(height: 16),
+                _buildRestaurantField(), // Nuevo campo de restaurante
+                const SizedBox(height: 16),
                 _buildPersonasField(),
                 const SizedBox(height: 16),
                 _buildFechaField(),
@@ -289,9 +361,31 @@ class _ReservaPageState extends State<ReservaPage> {
       focusNode: _telefonoFocusNode,
       keyboardType: TextInputType.phone,
       textInputAction: TextInputAction.next,
+      maxLength: 10, // Limitar a 10 dígitos
       decoration: _inputDecoration('Ingresa tu número de teléfono'),
+      validator: (value) {
+        if (value!.isEmpty) {
+          return 'El teléfono es obligatorio';
+        }
+        if (value.length != 10) {
+          return 'El teléfono debe tener 10 dígitos';
+        }
+        return null;
+      },
+      onEditingComplete: () =>
+          FocusScope.of(context).requestFocus(_personasFocusNode),
+    );
+  }
+
+  Widget _buildRestaurantField() {
+    return TextFormField(
+      controller: _restaurantNameController,
+      focusNode: _restaurantNameFocusNode,
+      textInputAction: TextInputAction.next,
+      readOnly: widget.restaurantName != null, // Solo lectura si se pre-rellena
+      decoration: _inputDecoration('Nombre del restaurante'),
       validator: (value) =>
-          value!.isEmpty ? 'El teléfono es obligatorio' : null,
+          value!.isEmpty ? 'El nombre del restaurante es obligatorio' : null,
       onEditingComplete: () =>
           FocusScope.of(context).requestFocus(_personasFocusNode),
     );
