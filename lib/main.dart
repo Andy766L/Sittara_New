@@ -12,6 +12,7 @@ import 'src/features/auth/presentation/screens/auth_callback_screen.dart';
 import 'src/features/auth/presentation/screens/splash_screen.dart';
 import 'src/features/auth/registration_screen.dart';
 import 'src/features/auth/presentation/screens/create_profile_screen.dart';
+import 'src/features/home/presentation/screens/main_screen.dart';
 import 'src/features/home/presentation/screens/menu_screen.dart';
 import 'src/features/home/presentation/screens/home_screen.dart';
 import 'src/features/home/presentation/screens/bistrola57_screen.dart';
@@ -23,7 +24,8 @@ import 'src/features/reserva/reserva_page.dart';
 import 'src/pages/reservation_confirmation_page.dart';
 import 'src/pages/registration_confirmation_page.dart';
 import 'src/features/auth/presentation/widgets/auth_guard.dart';
-import 'src/features/distance_provider.dart'; // <-- MISSING IMPORT
+import 'src/features/distance_provider.dart';
+import 'src/shared/theme/app_theme.dart';
 
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
@@ -88,11 +90,10 @@ class _SittaraAppState extends State<SittaraApp> {
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           log("FutureBuilder: waiting", name: "INIT");
-          return const MaterialApp(
+          return MaterialApp(
             debugShowCheckedModeBanner: false,
-            home: Scaffold(
-              body: Center(child: CircularProgressIndicator()),
-            ),
+            theme: AppTheme.lightTheme,
+            home: const SplashScreen(),
           );
         }
 
@@ -122,15 +123,9 @@ class _SittaraAppState extends State<SittaraApp> {
           child: MaterialApp(
             debugShowCheckedModeBanner: false,
             title: 'Sittara',
-            theme: ThemeData(
-              colorScheme: ColorScheme.fromSeed(
-                seedColor: const Color.fromARGB(255, 138, 158, 141),
-                brightness: Brightness.light,
-              ),
-              useMaterial3: true,
-            ),
+            theme: AppTheme.lightTheme,
             navigatorKey: navigatorKey,
-            initialRoute: '/login',
+            initialRoute: '/splash',
             routes: {
               // Public routes
               '/splash': (_) => const SplashScreen(),
@@ -143,7 +138,7 @@ class _SittaraAppState extends State<SittaraApp> {
                   const AuthGuard(child: CreateProfileScreen()),
               '/registration-confirmation': (_) =>
                   const AuthGuard(child: RegistrationConfirmationPage()),
-              '/home': (_) => const AuthGuard(child: HomeScreen()),
+              '/home': (_) => const AuthGuard(child: MainScreen()),
               '/menu': (_) => const AuthGuard(child: MenuScreen()),
               '/bistrola57': (_) => const AuthGuard(child: Bistrola57Screen()),
               '/opiniones': (_) => const AuthGuard(child: OpinionesScreen()),

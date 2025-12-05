@@ -25,6 +25,8 @@ dependencies:
   supabase_flutter: ^2.10.3
   app_links: ^6.4.1
   confetti: ^0.8.0
+  google_fonts: ^6.3.3
+  image_picker: ^1.2.1
 
 dev_dependencies:
   flutter_test:

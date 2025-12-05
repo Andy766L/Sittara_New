@@ -11,9 +11,7 @@ class LoginScreen extends StatelessWidget {
     return BlocProvider(
       create: (context) => LoginCubit(),
       child: Scaffold(
-        appBar: AppBar(
-          title: const Text('Login'),
-        ),
+        backgroundColor: Theme.of(context).colorScheme.background,
         body: const LoginForm(),
       ),
     );

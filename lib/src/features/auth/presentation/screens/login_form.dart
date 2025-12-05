@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:supabase_flutter/supabase_flutter.dart'; // Import for Supabase client
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:icons_plus/icons_plus.dart';
+
 import '../../application/login_cubit.dart';
 import '../../application/login_state.dart';
 import '../../registration_screen.dart';
@@ -19,13 +21,7 @@ class _LoginFormState extends State<LoginForm> {
   final FocusNode _emailFocusNode = FocusNode();
   final FocusNode _passwordFocusNode = FocusNode();
 
-  // Estado local para la visibilidad de la contraseña
   bool _isPasswordObscured = true;
-
-  @override
-  void initState() {
-    super.initState();
-  }
 
   @override
   void dispose() {
@@ -48,99 +44,75 @@ class _LoginFormState extends State<LoginForm> {
         OAuthProvider.google,
         redirectTo: 'io.supabase.flutterquickstart://login-callback/',
       );
-      // The rest of the navigation logic will be handled by the deep link in main.dart
     } catch (error) {
-      // ignore: use_build_context_synchronously
-      Navigator.of(context).pop(); // Close loading indicator
-      // ignore: use_build_context_synchronously
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Error al iniciar sesión con Google: $error'),
-          backgroundColor: Colors.red,
-        ),
-      );
+      if (mounted) {
+        Navigator.of(context).pop();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error al iniciar sesión con Google: $error'),
+            backgroundColor: Theme.of(context).colorScheme.error,
+          ),
+        );
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          children: [
-            const _LoginHeader(),
-            Form(
-              key: _formKey,
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  _EmailInputField(
-                    controller: _emailController,
-                    focusNode: _emailFocusNode,
-                    nextFocusNode: _passwordFocusNode,
-                  ),
-                  const SizedBox(height: 16),
-                  _PasswordInputField(
-                    controller: _passwordController,
-                    focusNode: _passwordFocusNode,
-                    isObscured: _isPasswordObscured,
-                    toggleObscureText: () {
-                      setState(() {
-                        _isPasswordObscured = !_isPasswordObscured;
-                      });
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  const _RememberMeCheckbox(),
-                  const SizedBox(height: 24),
-                  SizedBox(
-                    width: double.infinity,
-                    child: _LoginButton(
-                      formKey: _formKey,
-                      emailController: _emailController,
-                      passwordController: _passwordController,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  // Google Sign-In Button
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(
-                        shape: const StadiumBorder(),
-                        backgroundColor: Colors.blue, // Google's color
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 32, vertical: 16),
+    return CustomScrollView(
+      slivers: [
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24.0),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Spacer(flex: 2),
+                const _LoginHeader(),
+                const SizedBox(height: 32),
+                Form(
+                  key: _formKey,
+                  child: Column(
+                    children: <Widget>[
+                      _EmailInputField(
+                        controller: _emailController,
+                        focusNode: _emailFocusNode,
+                        nextFocusNode: _passwordFocusNode,
                       ),
-                      onPressed: _signInWithGoogle,
-                      // TODO: Replace with actual Google logo asset
-                      icon: const Icon(Icons.g_mobiledata, size: 24),
-                      label: const Text('Iniciar sesión con Google'),
-                    ),
+                      const SizedBox(height: 20),
+                      _PasswordInputField(
+                        controller: _passwordController,
+                        focusNode: _passwordFocusNode,
+                        isObscured: _isPasswordObscured,
+                        toggleObscureText: () {
+                          setState(() {
+                            _isPasswordObscured = !_isPasswordObscured;
+                          });
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      const _RememberMeCheckbox(),
+                    ],
                   ),
-                  const SizedBox(height: 16),
-                  TextButton(
-                    onPressed: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (context) => const RegistrationScreen(),
-                        ),
-                      );
-                    },
-                    child: const Text(
-                      '¿No tienes una cuenta? Regístrate',
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                ],
-              ),
+                ),
+                const SizedBox(height: 24),
+                _LoginButton(
+                  formKey: _formKey,
+                  emailController: _emailController,
+                  passwordController: _passwordController,
+                ),
+                const SizedBox(height: 16),
+                _GoogleSignInButton(onPressed: _signInWithGoogle),
+                const Spacer(flex: 3),
+                _RegistrationLink(),
+                const SizedBox(height: 40),
+              ],
             ),
-          ],
+          ),
         ),
-      ),
+      ],
     );
   }
 }
@@ -150,9 +122,28 @@ class _LoginHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 300,
-      child: Image.asset('assets/images/Sittararemove.png'),
+    final textTheme = Theme.of(context).textTheme;
+    return Column(
+      children: [
+        Image.asset(
+          'assets/images/Sittara.png',
+          width: 150,
+        ),
+        const SizedBox(height: 24),
+        Text(
+          'Bienvenido de nuevo',
+          style: textTheme.headlineSmall,
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Inicia sesión para continuar tu aventura culinaria.',
+          style: textTheme.bodyLarge?.copyWith(
+            color: textTheme.bodyLarge?.color?.withOpacity(0.7),
+          ),
+          textAlign: TextAlign.center,
+        ),
+      ],
     );
   }
 }
@@ -179,12 +170,12 @@ class _EmailInputField extends StatelessWidget {
         FocusScope.of(context).requestFocus(nextFocusNode);
       },
       decoration: const InputDecoration(
-        labelText: 'Email Address',
-        border: OutlineInputBorder(),
+        labelText: 'Correo Electrónico',
+        prefixIcon: Icon(Icons.email_outlined),
       ),
       validator: (value) {
-        if (value == null || value.isEmpty) {
-          return 'Por favor, introduce tu correo electrónico';
+        if (value == null || value.isEmpty || !value.contains('@')) {
+          return 'Por favor, introduce un correo válido';
         }
         return null;
       },
@@ -211,12 +202,13 @@ class _PasswordInputField extends StatelessWidget {
       controller: controller,
       focusNode: focusNode,
       obscureText: isObscured,
+      textInputAction: TextInputAction.done,
       decoration: InputDecoration(
-        labelText: 'Password',
-        border: const OutlineInputBorder(),
+        labelText: 'Contraseña',
+        prefixIcon: const Icon(Icons.lock_outline),
         suffixIcon: IconButton(
           icon: Icon(
-            isObscured ? Icons.visibility_off : Icons.visibility,
+            isObscured ? Icons.visibility_off_outlined : Icons.visibility_outlined,
           ),
           onPressed: toggleObscureText,
         ),
@@ -224,6 +216,9 @@ class _PasswordInputField extends StatelessWidget {
       validator: (value) {
         if (value == null || value.isEmpty) {
           return 'Por favor, introduce tu contraseña';
+        }
+        if (value.length < 6) {
+          return 'La contraseña debe tener al menos 6 caracteres';
         }
         return null;
       },
@@ -238,15 +233,16 @@ class _RememberMeCheckbox extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<LoginCubit, LoginState>(
       builder: (context, state) {
-        return CheckboxListTile(
-          title: const Text('Remember Me'),
-          dense: true,
-          value: state.isRememberMeChecked,
-          onChanged: (newValue) {
-            context.read<LoginCubit>().toggleRememberMe(newValue ?? false);
-          },
-          controlAffinity: ListTileControlAffinity.leading,
-          contentPadding: EdgeInsets.zero,
+        return Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            TextButton(
+              onPressed: () {
+                // TODO: Implementar lógica de olvidar contraseña
+              },
+              child: const Text('¿Olvidaste tu contraseña?'),
+            ),
+          ],
         );
       },
     );
@@ -272,19 +268,16 @@ class _LoginButton extends StatelessWidget {
           Navigator.of(context).pushReplacementNamed('/home');
         } else if (state.status == LoginStatus.error) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Login Failed: ${state.errorMessage}')),
+            SnackBar(
+              content: Text('Error al iniciar sesión: ${state.errorMessage}'),
+              backgroundColor: Theme.of(context).colorScheme.error,
+            ),
           );
         }
       },
       builder: (context, state) {
         final bool isLoading = state.status == LoginStatus.loading;
         return ElevatedButton(
-          style: ElevatedButton.styleFrom(
-            shape: const StadiumBorder(),
-            backgroundColor: Theme.of(context).colorScheme.primary,
-            foregroundColor: Theme.of(context).colorScheme.onPrimary,
-            padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
-          ),
           onPressed: isLoading
               ? null
               : () {
@@ -296,10 +289,57 @@ class _LoginButton extends StatelessWidget {
                   }
                 },
           child: isLoading
-              ? const CircularProgressIndicator(color: Colors.white)
-              : const Text('Login'),
+              ? const CircularProgressIndicator(
+                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                )
+              : const Text('Iniciar Sesión'),
         );
       },
+    );
+  }
+}
+
+class _GoogleSignInButton extends StatelessWidget {
+  const _GoogleSignInButton({required this.onPressed});
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return OutlinedButton.icon(
+      onPressed: onPressed,
+      icon: Brand(Brands.google),
+      label: const Text('Continuar con Google'),
+    );
+  }
+}
+
+class _RegistrationLink extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return TextButton(
+      onPressed: () {
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (context) => const RegistrationScreen(),
+          ),
+        );
+      },
+      child: RichText(
+        text: TextSpan(
+          text: '¿No tienes una cuenta? ',
+          style: theme.textTheme.bodyMedium,
+          children: <TextSpan>[
+            TextSpan(
+              text: 'Regístrate aquí',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                color: theme.colorScheme.primary,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-// Import the ApoalaScreen
-import 'package:flutter_application_24/src/features/home/presentation/screens/coyote_screen.dart'; // Import the CoyoteScreen
-// Import the BabesScreen
+import 'package:flutter_application_24/src/features/home/presentation/screens/restaurant_detail_screen.dart';
+import 'package:flutter_application_24/src/shared/theme/app_theme.dart';
+import 'package:flutter_application_24/src/features/profile/presentation/screens/profile_screen.dart';
 import '../../../restaurants_data.dart';
-import 'dart:developer'; // Import for log function
+import 'dart:developer';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -17,9 +17,10 @@ class _HomeScreenState extends State<HomeScreen> {
   final TextEditingController _searchController = TextEditingController();
   List<Restaurant> _allRestaurants = [];
   List<Restaurant> _filteredRestaurants = [];
-  String? _selectedFoodType; // Para el tipo de comida seleccionado
+  String? _selectedFoodType;
+  Map<String, dynamic>? _profile;
+  String? _avatarUrl;
 
-  // Lista de todos los tipos de comida disponibles
   final List<String> _foodTypes = [
     'Yucateca',
     'Mexicana',
@@ -36,11 +37,37 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    // Session is valid, no check required
+    _fetchProfile();
     final session = Supabase.instance.client.auth.currentSession;
     log('Current session user email: ${session?.user.email}');
     _allRestaurants = elegantRestaurantsMerida;
     _filteredRestaurants = _allRestaurants;
+  }
+
+  Future<void> _fetchProfile() async {
+    try {
+      final userId = Supabase.instance.client.auth.currentUser!.id;
+      final data = await Supabase.instance.client
+          .from('profiles')
+          .select()
+          .eq('id', userId)
+          .single();
+      setState(() {
+        _profile = data;
+        _avatarUrl = _profile?['avatar_url'];
+      });
+    } catch (e) {
+      if (mounted) {
+        // Handle error, e.g., show a snackbar, but don't block UI
+        log('Error fetching profile in HomeScreen: $e', name: 'HomeScreen');
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   void _filterRestaurants(String query) {
@@ -55,181 +82,156 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
+  void _showFoodTypeMenu() {
+    final menuItems = ['Todos', ..._foodTypes];
+    showMenu(
+      context: context,
+      position: RelativeRect.fromRect(
+        // Position the menu near the filter icon
+        Rect.fromPoints(
+          const Offset(20, kToolbarHeight + 60), // Arbitrary start point
+          const Offset(20, kToolbarHeight + 60), // Arbitrary end point
+        ),
+        Offset.zero & MediaQuery.of(context).size, // Screen bounds
+      ),
+      items: menuItems.map((type) {
+        return PopupMenuItem<String>(
+          value: type,
+          child: Text(type),
+        );
+      }).toList(),
+    ).then((value) {
+      if (value != null) {
+        setState(() {
+          if (value == 'Todos') {
+            _selectedFoodType = null;
+          } else {
+            _selectedFoodType = value;
+          }
+          _filterRestaurants(_searchController.text);
+        });
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Scaffold(
-      backgroundColor: Colors.white,
-      body: Column(
-        children: [
-          // Top section with gradient
-          Container(
-            height: MediaQuery.of(context).size.height *
-                0.15, // Increased height to make it taller
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                colors: [Color.fromARGB(255, 138, 158, 141), Color(0xFFFFFFFF)],
-                begin: Alignment.bottomCenter,
-                end: Alignment.topCenter,
-              ),
-            ),
-            child: SafeArea(
-              // Removed const here to allow IconButton
-              child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment
-                      .spaceBetween, // Distribuye los elementos
-                  children: [
-                    IconButton(
-                      padding: const EdgeInsets.all(20),
-                      icon: const Icon(Icons.menu,
-                          size: 30, color: Colors.black87),
-                      onPressed: () {
-                        Navigator.pushNamed(context, '/menu');
-                      },
-                    ),
-                    const CircleAvatar(
-                      radius: 25, // Reduced radius for top bar
-                      backgroundColor: Colors.white,
-                      backgroundImage:
-                          AssetImage('assets/images/LogoFinal.png'),
-                    ),
-                    const SizedBox(
-                        width:
-                            60), // Añadir espacio para balancear, ya que el IconButton está a la izquierda
-                  ],
-                ),
-              ),
-            ),
-          ),
-          // Search bar and Food Type Filter
-          Padding(
-            padding:
-                const EdgeInsets.symmetric(horizontal: 12.0, vertical: 8.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Flexible(
-                      flex: 3,
-                      child: TextField(
-                        controller: _searchController,
-                        onChanged: _filterRestaurants,
-                        decoration: InputDecoration(
-                          hintText: 'Buscar restaurantes...',
-                          prefixIcon: const Icon(Icons.search),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(8.0),
-                          ),
-                          contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 8),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    IconButton(
-                      icon: const Icon(Icons.filter_list),
-                      onPressed: () {
-                        final menuItems = ['Todos', ..._foodTypes];
-                        showMenu(
-                          context: context,
-                          position: RelativeRect.fromLTRB(
-                              MediaQuery.of(context).size.width,
-                              kToolbarHeight +
-                                  40, // Adjust position to avoid overlap
-                              0,
-                              0),
-                          items: menuItems.map((type) {
-                            return PopupMenuItem<String>(
-                              value: type,
-                              child: Text(type),
-                            );
-                          }).toList(),
-                        ).then((value) {
-                          if (value != null) {
-                            setState(() {
-                              if (value == 'Todos') {
-                                _selectedFoodType = null;
-                              } else {
-                                _selectedFoodType = value;
-                              }
-                              _filterRestaurants(_searchController.text);
-                            });
-                          }
-                        });
-                      },
-                    ),
-                  ],
-                ),
-                if (_selectedFoodType != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8.0),
-                    child: Chip(
-                      label: Text(_selectedFoodType!),
-                      onDeleted: () {
-                        setState(() {
-                          _selectedFoodType = null;
-                          _filterRestaurants(_searchController.text);
-                        });
-                      },
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          // Remaining content on white background
-          Expanded(
-            child: SingleChildScrollView(
-              child: Column(
-                children: _filteredRestaurants.map((restaurant) {
-                  // Helper to get image path, assuming a consistent naming convention
-                  // This is a simplification and should be improved if image names vary greatly
-                  String getImageName(String name) {
-                    if (name == 'Teya Santa Lucía') return 'Teya Santa Lucia';
-                    if (name == 'Babe’s') return 'Babes';
-                    if (name == 'Pita Mediterránea') return 'Pita Mediterranea';
-                    return name;
-                  }
-
-                  String imagePath =
-                      'assets/images/${getImageName(restaurant.name)}.png';
-
-                  // Determine the navigation target based on restaurant name
-                  void navigationAction() {
-                    if (restaurant.name == 'Coyote Maya') {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (context) => CoyoteScreen()),
-                      );
-                    } else {
-                      Navigator.pushNamed(context, '/reserva',
-                          arguments: {'restaurantName': restaurant.name});
-                    }
-                  }
-
-                  return Column(
-                    children: [
-                      RestaurantCard(
-                        imagePath: imagePath,
-                        name: restaurant.name,
-                        rating: restaurant.name == 'Teya Santa Lucía' ||
-                                restaurant.name == 'Coyote Maya' ||
-                                restaurant.name == 'Babe’s'
-                            ? 4.5 // Original ratings from hardcoded list
-                            : restaurant.name == 'Apoala' ||
-                                    restaurant.name == 'Bistrola 57' ||
-                                    restaurant.name == 'Pita Mediterránea'
-                                ? 4.0 // Original ratings from hardcoded list
-                                : 0.0, // Default if not found
-                        onTap: navigationAction,
-                      ),
-                      const SizedBox(height: 20),
-                    ],
-                  );
-                }).toList(),
-              ),
+      backgroundColor: theme.colorScheme.background,
+      body: CustomScrollView(
+        slivers: [
+                              SliverAppBar(
+                                backgroundColor: theme.colorScheme.primary,
+                                expandedHeight: 180.0, // Reduced height
+                                floating: true, // Allows app bar to float in and out
+                                pinned: true, // Stays visible at the top
+                                actions: [
+                                  Padding(
+                                    padding: const EdgeInsets.only(right: 8.0),
+                                    child: GestureDetector(
+                                      onTap: () {
+                                        Navigator.push(
+                                          context,
+                                          MaterialPageRoute(builder: (context) => const ProfileScreen()),
+                                        );
+                                      },
+                                      child: CircleAvatar(
+                                        radius: 22, // Slightly larger
+                                        backgroundColor: Colors.white, // Contrasting background
+                                        backgroundImage: _avatarUrl != null ? NetworkImage(_avatarUrl!) : null,
+                                        child: _avatarUrl == null
+                                            ? Icon(Icons.person, size: 28, color: theme.colorScheme.primary)
+                                            : null,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                                flexibleSpace: FlexibleSpaceBar(
+                                  background: Container(
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        begin: Alignment.topLeft,
+                                        end: Alignment.bottomRight,
+                                        colors: [
+                                          theme.colorScheme.primary.withOpacity(0.9), // Slightly less opaque
+                                          theme.colorScheme.primary,
+                                        ],
+                                      ),
+                                    ),
+                                    child: SafeArea(
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                                        child: Column(
+                                          mainAxisAlignment: MainAxisAlignment.end,
+                                          children: [
+                                            ClipOval(
+                                              child: Image.asset(
+                                                'assets/images/LogoFinal.png',
+                                                height: 60, // Increased size for visibility
+                                                width: 60,
+                                                fit: BoxFit.cover,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 15), // Spacing between logo and search field
+                                            TextField(
+                                              controller: _searchController,
+                                              onChanged: _filterRestaurants,
+                                              decoration: InputDecoration(
+                                                hintText: 'Buscar restaurantes...',
+                                                prefixIcon: const Icon(Icons.search, color: Colors.white70),
+                                                hintStyle: const TextStyle(color: Colors.white70),
+                                                suffixIcon: _selectedFoodType != null
+                                                    ? IconButton(
+                                                        icon: const Icon(Icons.close, color: Colors.white),
+                                                        onPressed: () {
+                                                          setState(() {
+                                                            _selectedFoodType = null;
+                                                            _filterRestaurants(_searchController.text);
+                                                          });
+                                                        },
+                                                      )
+                                                    : null,
+                                                border: OutlineInputBorder(
+                                                  borderRadius: BorderRadius.circular(12.0),
+                                                  borderSide: BorderSide.none,
+                                                ),
+                                                filled: true,
+                                                fillColor: Colors.white.withOpacity(0.2),
+                                              ),
+                                              style: const TextStyle(color: Colors.white),
+                                            ),
+                                            if (_selectedFoodType != null)
+                                              Padding(
+                                                padding: const EdgeInsets.only(top: 8.0),
+                                                child: Chip(
+                                                  label: Text(_selectedFoodType!),
+                                                  onDeleted: () {
+                                                    setState(() {
+                                                      _selectedFoodType = null;
+                                                      _filterRestaurants(_searchController.text);
+                                                    });
+                                                  },
+                                                  backgroundColor: Colors.white.withOpacity(0.8),
+                                                  labelStyle: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.primary),
+                                                ),
+                                              ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),          SliverList(
+            delegate: SliverChildBuilderDelegate(
+              (context, index) {
+                final restaurant = _filteredRestaurants[index];
+                return Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+                  child: RestaurantListItem(restaurant: restaurant),
+                );
+              },
+              childCount: _filteredRestaurants.length,
             ),
           ),
         ],
@@ -238,90 +240,129 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-class RestaurantCard extends StatelessWidget {
-  final String imagePath;
-  final String name;
-  final double rating;
-  final VoidCallback? onTap; // New property
+class RestaurantListItem extends StatelessWidget {
+  final Restaurant restaurant;
 
-  const RestaurantCard({
-    super.key,
-    required this.imagePath,
-    required this.name,
-    required this.rating,
-    this.onTap, // New property
-  });
+  const RestaurantListItem({super.key, required this.restaurant});
+
+  // Helper to get image path, assuming a consistent naming convention
+  String _getImageName(String name) {
+    if (name == 'Teya Santa Lucía') return 'Teya Santa Lucia';
+    if (name == 'Babe’s') return 'Babes';
+    if (name == 'Pita Mediterránea') return 'Pita Mediterranea';
+    return name;
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Center(
+    final theme = Theme.of(context);
+    String imagePath = 'assets/images/${_getImageName(restaurant.name)}.png';
+
+    return Card(
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
-        // Wrapped with InkWell
-        onTap: onTap, // Assign the onTap callback
-        child: Container(
-          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(8),
-            boxShadow: const [
-              BoxShadow(
-                color: Colors.black26,
-                blurRadius: 6,
-                offset: Offset(2, 4),
-              ),
-            ],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                return Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Image.asset(
-                      imagePath,
-                      width: double.infinity, // Fill available width
-                      fit: BoxFit.fitWidth, // Scale proportionally to fit width
-                    ),
-                    Container(
-                      color: Colors.black.withAlpha(102),
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 6),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            name,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: 1,
-                            ),
-                          ),
-                          Row(
-                            children: List.generate(5, (index) {
-                              double starValue = index + 1;
-                              if (starValue <= rating) {
-                                return const Icon(Icons.star,
-                                    color: Colors.amber, size: 18);
-                              } else if (starValue - rating < 1) {
-                                return const Icon(Icons.star_half,
-                                    color: Colors.amber, size: 18);
-                              } else {
-                                return const Icon(Icons.star_border,
-                                    color: Colors.amber, size: 18);
-                              }
-                            }),
-                          )
-                        ],
-                      ),
-                    ),
-                  ],
-                );
-              },
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => RestaurantDetailScreen(restaurant: restaurant),
             ),
-          ),
+          );
+        },
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Stack(
+              children: [
+                Image.asset(
+                  imagePath,
+                  height: 180,
+                  width: double.infinity,
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) {
+                    return Container(
+                      height: 180,
+                      color: Colors.grey[300],
+                      child: Center(
+                        child: Icon(Icons.restaurant, size: 80, color: Colors.grey[600]),
+                      ),
+                    );
+                  },
+                ),
+                Positioned(
+                  bottom: 0,
+                  left: 0,
+                  right: 0,
+                  child: Container(
+                    color: Colors.black.withOpacity(0.6),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            restaurant.name,
+                            style: theme.textTheme.titleLarge?.copyWith(color: Colors.white),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        _buildRatingStars(restaurant.name == 'Teya Santa Lucía' ||
+                                restaurant.name == 'Coyote Maya' ||
+                                restaurant.name == 'Babe’s'
+                            ? 4.5
+                            : restaurant.name == 'Apoala' ||
+                                    restaurant.name == 'Bistrola 57' ||
+                                    restaurant.name == 'Pita Mediterránea'
+                                ? 4.0
+                                : 0.0, theme.colorScheme.secondary),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.all(12.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    restaurant.description,
+                    style: theme.textTheme.bodyMedium,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8.0,
+                    runSpacing: 4.0,
+                    children: restaurant.foodTypes.map((type) => Chip(
+                      label: Text(type),
+                      backgroundColor: theme.colorScheme.primary.withOpacity(0.1),
+                      labelStyle: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.primary),
+                      padding: EdgeInsets.zero,
+                    )).toList(),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
+  }
+
+  Widget _buildRatingStars(double rating, Color color) {
+    List<Widget> stars = [];
+    for (int i = 1; i <= 5; i++) {
+      if (i <= rating) {
+        stars.add(Icon(Icons.star, color: color, size: 18));
+      } else if (i - rating < 1) {
+        stars.add(Icon(Icons.star_half, color: color, size: 18));
+      } else {
+        stars.add(Icon(Icons.star_border, color: color, size: 18));
+      }
+    }
+    return Row(children: stars);
   }
 }
